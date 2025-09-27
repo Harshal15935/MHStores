@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title id="store-title">TechDroid Store</title>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+    <style>
+        :root {
+            --primary-color: #007aff; /* App Store Blue */
+            --secondary-color: #f6f6f6; /* Light background */
+            --text-color: #1c1c1e; /* Dark text */
+            --bg-color: #ffffff; /* Card/Main background */
+            --border-color: #e0e0e0;
+            --rating-star-color: #ffcc00; /* Gold star */
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: var(--secondary-color);
+            color: var(--text-color);
+            line-height: 1.6;
+            overflow-x: hidden; /* Prevent horizontal scroll on mobile */
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 0 15px;
+        }
+
+        /* --- 1. Header Section --- */
+        #header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 15px;
+            background-color: var(--bg-color);
+            border-bottom: 1px solid var(--border-color);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        .store-branding {
+            display: flex;
+            align-items: center;
+        }
+
+        #store-logo {
+            width: 32px;
+            height: 32px;
+            border-radius: 6px;
+            margin-right: 10px;
+            object-fit: cover;
+            border: 1px solid var(--border-color);
+        }
+
+        #store-name {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--text-color);
+        }
+
+        /* --- 2. Donate Button --- */
+        #donate-button {
+            background-color: #34c759; /* Green for donation/success */
+            color: white;
+            padding: 8px 12px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+
+        #donate-button:hover {
+            background-color: #2e9f48;
+        }
+        
+        #donate-button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* --- Search & Filter Container --- */
+        .controls-container {
+            padding: 15px 15px;
+            background-color: var(--secondary-color);
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        /* --- 3. Search Bar & 4. Category Filter --- */
+        #search-input {
+            flex-grow: 1;
+            padding: 10px 15px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 16px;
+        }
+
+        #category-filter {
+            padding: 10px 15px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            background-color: var(--bg-color);
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        /* --- 5. App List (List View) --- */
+        h2.section-header {
+            font-size: 24px;
+            font-weight: 700;
+            margin: 20px 0 10px 0;
+            padding: 0 15px;
+        }
+
+        #app-list {
+            padding: 0 15px;
+        }
+        
+        .app-list-item {
+            display: flex;
+            align-items: center;
+            padding: 15px 0;
+            border-bottom: 1px solid var(--border-color);
+            cursor: pointer;
+            transition: background-color 0.1s;
+        }
+        
+        .app-list-item:last-child {
+            border-bottom: none;
+        }
+
+        .app-list-item:hover {
+            background-color: var(--secondary-color);
+        }
+
+        .app-logo-list {
+            width: 60px;
+            height: 60px;
+            border-radius: 12px;
+            object-fit: cover;
+            margin-right: 15px;
+            flex-shrink: 0;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        .app-info-list {
+            flex-grow: 1;
+            min-width: 0;
+        }
+
+        .app-info-list strong {
+            display: block;
+            font-size: 17px;
+            font-weight: 600;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .app-info-list span {
+            display: block;
+            font-size: 14px;
+            color: #6a6a6a;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .download-btn-list {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 8px 15px;
+            border: none;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 600;
+            text-decoration: none;
+            flex-shrink: 0;
+            transition: background-color 0.3s;
+        }
+
+        .download-btn-list:hover {
+            background-color: #005bb5;
+        }
+
+        /* --- 6. App Details Page --- */
+        #details-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: var(--bg-color);
+            z-index: 2000;
+            overflow-y: auto;
+            display: none;
+        }
+
+        .details-header {
+            display: flex;
+            align-items: center;
+            padding: 20px 15px;
+            background-color: var(--secondary-color);
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .details-header .app-logo-list {
+            width: 80px;
+            height: 80px;
+            border-radius: 18px;
+        }
+
+        .details-info {
+            flex-grow: 1;
+        }
+
+        .details-info strong {
+            font-size: 22px;
+        }
+
+        .details-info span {
+            font-size: 16px;
+            margin-top: 5px;
+        }
+        
+        .details-close-btn {
+            background: none;
+            border: none;
+            font-size: 24px;
+            font-weight: 200;
+            color: var(--primary-color);
+            cursor: pointer;
+            padding: 5px;
+        }
+
+        .details-content {
+            padding: 20px 15px;
+        }
+
+        .details-download-btn {
+            width: 100%;
+            margin-bottom: 20px;
+            padding: 15px;
+            font-size: 18px;
+        }
+
+        h3 {
+            font-size: 18px;
+            font-weight: 600;
+            margin-top: 25px;
+            margin-bottom: 10px;
+            color: var(--text-color);
+        }
+
+        /* Screenshots */
+        #screenshots-container {
+            display: flex;
+            overflow-x: scroll;
+            gap: 10px;
+            padding-bottom: 10px;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .screenshot-img {
+            width: auto;
+            height: 250px;
+            border-radius: 12px;
+            object-fit: contain;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+            flex-shrink: 0;
+        }
+
+        /* Permissions */
+        #details-permissions {
+            background-color: var(--secondary-color);
+            padding: 15px;
+            border-radius: 10px;
+        }
+
+        #details-permissions p {
+            margin: 0;
+            padding-left: 15px;
+            position: relative;
+        }
+
+        #details-permissions p::before {
+            content: '•';
+            position: absolute;
+            left: 0;
+            color: var(--primary-color);
+            font-weight: 700;
+        }
+
+        /* Rating System */
+        .rating-summary {
+            display: flex;
+            align-items: center;
+            margin-top: 10px;
+            margin-bottom: 20px;
+        }
+
+        .star {
+            color: var(--rating-star-color);
+            font-size: 24px;
+            cursor: pointer;
+            transition: transform 0.1s;
+        }
+        
+        .star.placeholder {
+            color: #ccc;
+        }
+
+        .star-rating-display {
+            font-size: 20px;
+            margin-left: 10px;
+            font-weight: 600;
+        }
+        
+        .rating-prompt {
+            font-size: 14px;
+            color: #6a6a6a;
+            margin-top: 5px;
+        }
+
+        .user-rating-input .star {
+            font-size: 30px;
+            margin-right: 5px;
+        }
+        
+        .user-rating-input .star:hover {
+            transform: scale(1.1);
+        }
+
+        /* Scrollbar styling for screenshots (Webkit browsers) */
+        #screenshots-container::-webkit-scrollbar {
+            height: 5px;
+        }
+
+        #screenshots-container::-webkit-scrollbar-thumb {
+            background: #ccc;
+            border-radius: 10px;
+        }
+
+        #screenshots-container::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div id="header">
+        <div class="store-branding">
+            <img id="store-logo" src="" alt="Logo">
+            <span id="store-name">Loading Store...</span>
+        </div>
+        <button id="donate-button" disabled>Donate</button>
+    </div>
+    
+    <div class="controls-container">
+        <input type="text" id="search-input" placeholder="Search apps by name..." onkeyup="filterApps()">
+        <select id="category-filter" onchange="filterApps()">
+            <option value="All">All Categories</option>
+            <option value="App">App</option>
+            <option value="Game">Game</option>
+        </select>
+    </div>
+
+    <div class="container">
+        <h2 class="section-header">Featured Apps</h2>
+        
+        <div id="app-list">
+            <p>Loading app list...</p>
+        </div>
+    </div>
+
+
+    <div id="details-overlay">
+        <div class="details-header">
+            <div class="details-info">
+                <img id="details-logo" class="app-logo-list" src="" alt="App Logo">
+            </div>
+            <button class="details-close-btn" onclick="closeDetails()">&times;</button>
+        </div>
+        
+        <div class="container">
+            <div class="details-header" style="background: none; border-bottom: none; padding: 10px 0;">
+                <div class="details-info">
+                    <strong id="details-title">App Title</strong>
+                    <span id="details-subtitle">App Subtitle</span>
+                </div>
+                <a href="#" id="details-download-link" class="download-btn-list details-download-btn" target="_blank" onclick="closeDetails()">Download</a>
+            </div>
+
+            <h3>User Ratings</h3>
+            <div class="rating-summary">
+                <div id="average-stars">
+                    </div>
+                <div id="average-rating-display" class="star-rating-display">-- (0)</div>
+            </div>
+            
+            <div id="user-rating-area">
+                <p class="rating-prompt">Rate this app:</p>
+                <div id="user-rating-input" class="user-rating-input">
+                    <span class="star placeholder" data-value="1" onclick="rateApp(1)">&#9733;</span>
+                    <span class="star placeholder" data-value="2" onclick="rateApp(2)">&#9733;</span>
+                    <span class="star placeholder" data-value="3" onclick="rateApp(3)">&#9733;</span>
+                    <span class="star placeholder" data-value="4" onclick="rateApp(4)">&#9733;</span>
+                    <span class="star placeholder" data-value="5" onclick="rateApp(5)">&#9733;</span>
+                </div>
+            </div>
+
+
+            <h3>Screenshots</h3>
+            <div id="screenshots-container">
+                <p id="no-screenshots-msg">No screenshots provided.</p>
+            </div>
+
+            <h3>About this App</h3>
+            <p id="details-description"></p>
+
+            <h3>Permissions</h3>
+            <div id="details-permissions">
+                <p>No special permissions listed.</p>
+            </div>
+            
+        </div>
+    </div>
+
+<script>
+    // ⚠️ REPLACE WITH YOUR ACTUAL FIREBASE CONFIGURATION
+    const firebaseConfig = {
+  apiKey: "AIzaSyBePREVhUVsHDBWlmpvNJWYK-7YOfTKSI4",
+  authDomain: "store-f7f0b.firebaseapp.com",
+  databaseURL: "https://store-f7f0b-default-rtdb.firebaseio.com",
+  projectId: "store-f7f0b",
+  storageBucket: "store-f7f0b.firebasestorage.app",
+  messagingSenderId: "131437090577",
+  appId: "1:131437090577:web:c87ac66a36a4a668181eb0"
+};
+
+    // Initialize Firebase
+    if (firebase.apps.length === 0) {
+        firebase.initializeApp(firebaseConfig);
+    }
+    const db = firebase.database();
+    
+    // Global variable to store all apps and current details key
+    let allApps = {};
+    let currentDetailsKey = null;
+
+    // --- 1. & 2. Header & Donate Button Setup ---
+
+    function loadStoreSettings() {
+        // Load Store Name and Logo
+        db.ref('settings').on('value', (snapshot) => {
+            const settings = snapshot.val();
+            if (settings) {
+                document.getElementById('store-title').textContent = settings.storeName || 'TechDroid Store';
+                document.getElementById('store-name').textContent = settings.storeName || 'TechDroid';
+                document.getElementById('store-logo').src = settings.storeLogoUrl || '';
+            }
+        });
+
+        // Load UPI ID and enable Donate Button
+        db.ref('upi').on('value', (snapshot) => {
+            const upi = snapshot.val();
+            const donateButton = document.getElementById('donate-button');
+            
+            if (upi && upi.upiId) {
+                const upiLink = `upi://pay?pa=${upi.upiId}&pn=TechDroidUser&am=10.00&cu=INR&tn=Donation`; // Default amount
+                donateButton.disabled = false;
+                donateButton.onclick = () => window.location.href = upiLink;
+            } else {
+                donateButton.disabled = true;
+            }
+        });
+    }
+
+
+    // --- 5. App List Loading & Rendering ---
+
+    function loadApps() {
+        const appListDiv = document.getElementById('app-list');
+        db.ref('apps').on('value', (snapshot) => {
+            allApps = snapshot.val() || {};
+            appListDiv.innerHTML = '';
+            
+            if (Object.keys(allApps).length === 0) {
+                appListDiv.innerHTML = '<p style="text-align: center; padding: 20px;">No apps are currently available.</p>';
+                return;
+            }
+            
+            // Listen for ratings updates on the apps path
+            db.ref('ratings').on('value', (ratingsSnapshot) => {
+                const ratingsData = ratingsSnapshot.val() || {};
+                
+                // Merge ratings into app data for display
+                Object.keys(allApps).forEach(key => {
+                    allApps[key].ratings = ratingsData[key] || {};
+                });
+                
+                // Re-filter and re-render the list every time data changes (including ratings)
+                filterApps(); 
+            });
+            
+            // The initial render is handled by filterApps, which is called after the ratings listener is set up.
+            // If the ratings path is empty, it will still trigger the listener and call filterApps.
+            if (!snapshot.hasChild('ratings')) {
+                filterApps(); 
+            }
+        });
+    }
+
+    // --- 3. Search Bar & 4. Category Filter ---
+
+    function calculateAverageRating(app) {
+        if (!app.ratings || Object.keys(app.ratings).length === 0) {
+            return { average: 0, count: 0 };
+        }
+        
+        const ratingsArray = Object.values(app.ratings).map(r => r.value);
+        const sum = ratingsArray.reduce((acc, val) => acc + val, 0);
+        const count = ratingsArray.length;
+        const average = count > 0 ? (sum / count) : 0;
+        return { average: parseFloat(average.toFixed(1)), count };
+    }
+
+
+    function filterApps() {
+        const searchTerm = document.getElementById('search-input').value.toLowerCase();
+        const categoryFilter = document.getElementById('category-filter').value;
+        const appListDiv = document.getElementById('app-list');
+        appListDiv.innerHTML = '';
+        
+        const appKeys = Object.keys(allApps).reverse(); // Latest first
+
+        let resultsFound = false;
+
+        appKeys.forEach(key => {
+            const app = allApps[key];
+            const titleMatch = app.title.toLowerCase().includes(searchTerm);
+            const categoryMatch = (categoryFilter === 'All' || app.category === categoryFilter);
+
+            if (titleMatch && categoryMatch) {
+                resultsFound = true;
+                const listItem = createAppListItem(app, key);
+                appListDiv.appendChild(listItem);
+            }
+        });
+
+        if (!resultsFound) {
+            appListDiv.innerHTML = '<p style="text-align: center; padding: 20px;">No apps match your criteria.</p>';
+        }
+    }
+
+    function createAppListItem(app, key) {
+        const item = document.createElement('div');
+        item.className = 'app-list-item';
+        item.onclick = () => showDetails(key);
+        
+        const { average, count } = calculateAverageRating(app);
+
+        item.innerHTML = `
+            <img class="app-logo-list" src="${app.logo}" alt="${app.title} Logo">
+            <div class="app-info-list">
+                <strong>${app.title}</strong>
+                <span>${app.subtitle || app.category} (${average}★)</span>
+            </div>
+            <a href="${app.downloadLink}" class="download-btn-list" target="_blank" onclick="event.stopPropagation();">Download</a>
+        `;
+        return item;
+    }
+
+
+    // --- 6. App Details Page ---
+
+    function showDetails(key) {
+        const app = allApps[key];
+        currentDetailsKey = key;
+
+        // Populate basic info
+        document.getElementById('details-logo').src = app.logo;
+        document.getElementById('details-title').textContent = app.title;
+        document.getElementById('details-subtitle').textContent = app.subtitle || '';
+        document.getElementById('details-description').textContent = app.description || 'No description provided.';
+        document.getElementById('details-download-link').href = app.downloadLink;
+        
+        // Permissions
+        const permissionsDiv = document.getElementById('details-permissions');
+        permissionsDiv.innerHTML = '';
+        if (Array.isArray(app.permissions) && app.permissions.length > 0) {
+            app.permissions.forEach(p => {
+                const pTag = document.createElement('p');
+                pTag.textContent = p;
+                permissionsDiv.appendChild(pTag);
+            });
+        } else {
+            permissionsDiv.innerHTML = '<p>No special permissions listed.</p>';
+        }
+
+        // Screenshots
+        const screenshotsContainer = document.getElementById('screenshots-container');
+        screenshotsContainer.innerHTML = '';
+        const noScreenshotsMsg = document.getElementById('no-screenshots-msg');
+        
+        if (Array.isArray(app.screenshots) && app.screenshots.length > 0) {
+            noScreenshotsMsg.style.display = 'none';
+            app.screenshots.forEach(url => {
+                const img = document.createElement('img');
+                img.className = 'screenshot-img';
+                img.src = url;
+                screenshotsContainer.appendChild(img);
+            });
+        } else {
+            noScreenshotsMsg.style.display = 'block';
+        }
+
+        // Ratings
+        renderAverageRating(app);
+        renderUserRating(app);
+
+        document.getElementById('details-overlay').style.display = 'block';
+        document.body.style.overflow = 'hidden'; // Lock background scroll
+    }
+
+    function closeDetails() {
+        document.getElementById('details-overlay').style.display = 'none';
+        document.body.style.overflow = 'auto'; // Restore background scroll
+        currentDetailsKey = null;
+    }
+
+
+    // --- Rating System Implementation ---
+
+    function renderAverageRating(app) {
+        const { average, count } = calculateAverageRating(app);
+        const avgStarsDiv = document.getElementById('average-stars');
+        const avgDisplay = document.getElementById('average-rating-display');
+        
+        avgStarsDiv.innerHTML = ''; // Clear existing stars
+
+        // Display 5 stars: filled, partial, or empty
+        for (let i = 1; i <= 5; i++) {
+            const star = document.createElement('span');
+            star.className = 'star';
+            star.innerHTML = '&#9733;'; // Unicode star
+            
+            if (i <= Math.round(average)) {
+                star.classList.remove('placeholder'); // Filled
+            } else {
+                star.classList.add('placeholder'); // Empty
+            }
+            avgStarsDiv.appendChild(star);
+        }
+
+        avgDisplay.textContent = `${average === 0 ? '--' : average} (${count})`;
+    }
+
+    function renderUserRating(app) {
+        const userRatingDiv = document.getElementById('user-rating-input');
+        const stars = userRatingDiv.querySelectorAll('.star');
+        
+        // Simulate a simple unique user (e.g., using a fixed ID or localStorage)
+        const userId = 'anonymous_user_1'; 
+        const userRating = app.ratings[userId] ? app.ratings[userId].value : 0;
+        
+        stars.forEach(star => {
+            const starValue = parseInt(star.getAttribute('data-value'));
+            if (starValue <= userRating) {
+                star.classList.remove('placeholder');
+            } else {
+                star.classList.add('placeholder');
+            }
+        });
+    }
+
+    function rateApp(ratingValue) {
+        if (!currentDetailsKey) return;
+        
+        const userId = 'anonymous_user_1'; // Use a simple persistent ID for demo
+
+        db.ref('ratings/' + currentDetailsKey + '/' + userId).set({
+            value: ratingValue,
+            timestamp: firebase.database.ServerValue.TIMESTAMP
+        })
+        .then(() => {
+            // Update the display immediately
+            const app = allApps[currentDetailsKey];
+            app.ratings[userId] = { value: ratingValue };
+            
+            renderAverageRating(app);
+            renderUserRating(app);
+            
+            // Alert user (optional, for feedback)
+            // alert(`Thank you for rating ${app.title} with ${ratingValue} stars!`);
+        })
+        .catch(error => {
+            console.error("Error rating app:", error);
+            alert("Could not submit rating. Please try again.");
+        });
+    }
+
+
+    // --- Initialization ---
+
+    document.addEventListener('DOMContentLoaded', () => {
+        loadStoreSettings();
+        loadApps();
+        
+        // Star hover effect for user input
+        const userRatingDiv = document.getElementById('user-rating-input');
+        const stars = userRatingDiv.querySelectorAll('.star');
+        
+        stars.forEach(star => {
+            star.addEventListener('mouseover', function() {
+                const hoverValue = parseInt(this.getAttribute('data-value'));
+                stars.forEach(s => {
+                    if (parseInt(s.getAttribute('data-value')) <= hoverValue) {
+                        s.classList.remove('placeholder');
+                    } else {
+                        s.classList.add('placeholder');
+                    }
+                });
+            });
+
+            star.addEventListener('mouseout', function() {
+                // Restore based on current saved rating when mouse leaves the div
+                if (currentDetailsKey) {
+                    const app = allApps[currentDetailsKey];
+                    renderUserRating(app);
+                }
+            });
+        });
+
+    });
+</script>
+
+</body>
+</html>
